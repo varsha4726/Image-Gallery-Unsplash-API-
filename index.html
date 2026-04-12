@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Image Gallery - Unsplash Search</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: "Inter", sans-serif;
+}
+
+body {
+  background: #0d1117;
+  color: #e6e6e6;
+  padding: 20px;
+}
+
+
+    .app {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    /* ===== HEADER ===== */
+header h1 {
+  font-size: 32px;
+  font-weight: 800;
+}
+
+header p {
+  font-size: 14px;
+  opacity: .7;
+}
+
+    .search-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .search-bar input {
+      flex: 1 1 200px;
+      padding: 10px 12px;
+      border-radius: 999px;
+      border: 1px solid #374151;
+      background: #020617;
+      color: #e5e7eb;
+      outline: none;
+      font-size: 0.9rem;
+      transition: border 0.15s, box-shadow 0.15s;
+    }
+
+    .search-bar input::placeholder {
+      color: #6b7280;
+    }
+
+    .search-bar input:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 1px rgba(59,130,246,0.5);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 999px;
+      padding: 9px 16px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.1s, box-shadow 0.1s, background 0.2s, opacity 0.2s;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #e5e7eb;
+      box-shadow: 0 8px 18px rgba(37,99,235,0.45);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+      box-shadow: 0 4px 10px rgba(15,23,42,0.9);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 10px 2px 8px;
+      font-size: 0.8rem;
+      color: #9ca3af;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .meta span strong {
+      color: #e5e7eb;
+    }
+
+    .status-message {
+      font-size: 0.82rem;
+      color: #9ca3af;
+      margin: 6px 2px 10px;
+    }
+
+    .status-message.error {
+      color: #fecaca;
+    }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 12px;
+    }
+
+    .photo-card {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #020617;
+      border: 1px solid #111827;
+      cursor: zoom-in;
+      transition: transform 0.15s, box-shadow 0.15s, border 0.15s;
+    }
+
+    .photo-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 18px 35px rgba(0,0,0,0.8);
+      border-color: #4b5563;
+    }
+
+    .photo-card img {
+      width: 100%;
+      height: 210px;
+      object-fit: cover;
+      display: block;
+      background: #020617;
+    }
+
+    .photo-info {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 8px 9px;
+      background: linear-gradient(to top, rgba(0,0,0,0.75), transparent);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.7rem;
+    }
+
+    .photo-user {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .photo-user a {
+      color: #e5e7eb;
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .photo-user a:hover {
+      text-decoration: underline;
+    }
+
+    .photo-user span {
+      color: #d1d5db;
+      font-size: 0.68rem;
+    }
+
+    .photo-links a {
+      color: #bfdbfe;
+      text-decoration: none;
+      font-size: 0.68rem;
+      padding: 4px 6px;
+      border-radius: 999px;
+      background: rgba(15,23,42,0.85);
+      border: 1px solid rgba(148,163,184,0.35);
+    }
+
+    .photo-links a:hover {
+      background: rgba(37,99,235,0.25);
+      border-color: rgba(129,140,248,0.8);
+    }
+
+    .loader {
+      text-align: center;
+      margin: 14px 0;
+      font-size: 0.85rem;
+      color: #9ca3af;
+      display: none;
+    }
+
+    .loader span {
+      display: inline-block;
+      margin-left: 4px;
+      animation: pulse 1s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.4; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.12); }
+    }
+
+    .sentinel {
+      width: 100%;
+      height: 40px;
+    }
+
+    @media (max-width: 600px) {
+      header h1 {
+        font-size: 1.4rem;
+      }
+      .photo-card img {
+        height: 190px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Image Gallery</h1>
+      <p>Search beautiful photos and scroll to load more automatically.</p>
+
+      <div class="search-bar">
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="Search images (e.g. nature, city, cats, code)..."
+        />
+        <button id="searchBtn" class="btn btn-primary">Search</button>
+      </div>
+    </header>
+
+    <div class="meta">
+      <span id="currentQueryText">Showing: <strong>Popular photos</strong></span>
+      <span id="resultsInfo"></span>
+    </div>
+
+    <div id="statusMessage" class="status-message"></div>
+
+    <main>
+      <section id="gallery" class="gallery"></section>
+
+      <!-- Loader for infinite scroll -->
+      <div id="loader" class="loader">
+        Loading more photos<span>•••</span>
+      </div>
+
+      <!-- Invisible sentinel for IntersectionObserver -->
+      <div id="sentinel" class="sentinel"></div>
+    </main>
+  </div>
+
+  <script>
+    // ====== CONFIG ======
+    const ACCESS_KEY = "2OQfUWWgG9_dVSt2-ICdj_owuu5KwTm8nsD1NQBMDuc"; 
+    const API_URL = "https://api.unsplash.com";
+
+    const PER_PAGE = 15; // images per page
+
+    // ====== ELEMENTS ======
+    const searchInput = document.getElementById("searchInput");
+    const searchBtn = document.getElementById("searchBtn");
+    const galleryEl = document.getElementById("gallery");
+    const loaderEl = document.getElementById("loader");
+    const sentinelEl = document.getElementById("sentinel");
+    const statusMessageEl = document.getElementById("statusMessage");
+    const currentQueryTextEl = document.getElementById("currentQueryText");
+    const resultsInfoEl = document.getElementById("resultsInfo");
+
+    // ====== STATE ======
+    let currentQuery = "popular"; // default
+    let currentPage = 1;
+    let totalPages = null;
+    let isLoading = false;
+    let isSearchMode = false; // false = curated/popular, true = search
+
+    // ====== HELPERS ======
+    function setStatusMessage(msg, isError = false) {
+      statusMessageEl.textContent = msg || "";
+      statusMessageEl.classList.toggle("error", Boolean(msg) && isError);
+    }
+
+    function showLoader(show) {
+      loaderEl.style.display = show ? "block" : "none";
+    }
+
+    function clearGallery() {
+      galleryEl.innerHTML = "";
+    }
+
+    function updateMetaInfo(totalResults) {
+      if (isSearchMode) {
+        if (totalResults === 0) {
+          resultsInfoEl.textContent = "No results found.";
+        } else {
+          resultsInfoEl.textContent = `Found ~${totalResults} photos`;
+        }
+      } else {
+        resultsInfoEl.textContent = "";
+      }
+    }
+
+    // ====== RENDERING ======
+    function createPhotoCard(photo) {
+      const card = document.createElement("article");
+      card.className = "photo-card";
+
+      const img = document.createElement("img");
+      img.src = photo.urls.small;
+      img.alt = photo.alt_description || "Unsplash photo";
+      img.loading = "lazy";
+
+      const info = document.createElement("div");
+      info.className = "photo-info";
+
+      const userDiv = document.createElement("div");
+      userDiv.className = "photo-user";
+
+      const userLink = document.createElement("a");
+      userLink.href = `${photo.user.links.html}?utm_source=your_app_name&utm_medium=referral`;
+      userLink.target = "_blank";
+      userLink.rel = "noopener noreferrer";
+      userLink.textContent = photo.user.name;
+
+      const username = document.createElement("span");
+      username.textContent = `@${photo.user.username}`;
+
+      userDiv.appendChild(userLink);
+      userDiv.appendChild(username);
+
+      const linksDiv = document.createElement("div");
+      linksDiv.className = "photo-links";
+
+      const unsplashLink = document.createElement("a");
+      unsplashLink.href = `${photo.links.html}?utm_source=your_app_name&utm_medium=referral`;
+      unsplashLink.target = "_blank";
+      unsplashLink.rel = "noopener noreferrer";
+      unsplashLink.textContent = "View";
+
+      linksDiv.appendChild(unsplashLink);
+
+      info.appendChild(userDiv);
+      info.appendChild(linksDiv);
+
+      card.appendChild(img);
+      card.appendChild(info);
+
+      // click on card -> open full photo
+      card.addEventListener("click", (e) => {
+        // avoid double open when clicking "View"
+        if (e.target.tagName.toLowerCase() === "a") return;
+        window.open(photo.links.html, "_blank");
+      });
+
+      return card;
+    }
+
+    function renderPhotos(photos, append = true) {
+      if (!append) clearGallery();
+      const fragment = document.createDocumentFragment();
+      photos.forEach(photo => {
+        fragment.appendChild(createPhotoCard(photo));
+      });
+      galleryEl.appendChild(fragment);
+    }
+
+    // ====== API CALLS ======
+    async function fetchPhotos(page = 1) {
+      isLoading = true;
+      showLoader(true);
+      setStatusMessage("");
+
+      try {
+        let endpoint;
+        let url;
+
+        if (isSearchMode) {
+          endpoint = "/search/photos";
+          const queryParam = encodeURIComponent(currentQuery);
+          url = `${API_URL}${endpoint}?query=${queryParam}&page=${page}&per_page=${PER_PAGE}&client_id=${ACCESS_KEY}`;
+        } else {
+          // curated / popular photos
+          endpoint = "/photos";
+          url = `${API_URL}${endpoint}?page=${page}&per_page=${PER_PAGE}&order_by=popular&client_id=${ACCESS_KEY}`;
+        }
+
+        const res = await fetch(url);
+        if (!res.ok) {
+          throw new Error("Failed to load images. Check your API key or limit.");
+        }
+
+        let data;
+        let photos;
+        let totalResults = null;
+
+        if (isSearchMode) {
+          data = await res.json();
+          photos = data.results;
+          totalResults = data.total;
+          // Unsplash returns max 1000 results even if more exist
+          totalPages = data.total_pages;
+        } else {
+          photos = await res.json();
+          totalResults = null;
+          // Simple assumption: infinite pages (Unsplash allows many)
+          totalPages = null; 
+        }
+
+        if (page === 1) {
+          renderPhotos(photos, false);
+        } else {
+          renderPhotos(photos, true);
+        }
+
+        updateMetaInfo(totalResults);
+
+        if (photos.length === 0 && page === 1) {
+          setStatusMessage("No images found for this search.", false);
+        }
+
+      } catch (err) {
+        console.error(err);
+        setStatusMessage(err.message || "Something went wrong.", true);
+      } finally {
+        isLoading = false;
+        showLoader(false);
+      }
+    }
+
+    // ====== SEARCH HANDLERS ======
+    function startSearch() {
+      const value = searchInput.value.trim();
+
+      if (!value) {
+        // Empty search → back to popular photos
+        isSearchMode = false;
+        currentQuery = "popular";
+        currentPage = 1;
+        currentQueryTextEl.innerHTML = 'Showing: <strong>Popular photos</strong>';
+        fetchPhotos(1);
+        return;
+      }
+
+      isSearchMode = true;
+      currentQuery = value;
+      currentPage = 1;
+      totalPages = null;
+
+      currentQueryTextEl.innerHTML = `Showing results for: <strong>${escapeHtml(
+        currentQuery
+      )}</strong>`;
+
+      fetchPhotos(1);
+    }
+
+    // Basic HTML escape to avoid weird rendering in currentQueryText
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    // ====== INFINITE SCROLL (IntersectionObserver) ======
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const firstEntry = entries[0];
+        if (!firstEntry.isIntersecting) return;
+        if (isLoading) return;
+
+        // If there is a known totalPages (search mode) and we reached it, stop
+        if (isSearchMode && totalPages !== null && currentPage >= totalPages) return;
+
+        currentPage += 1;
+        fetchPhotos(currentPage);
+      },
+      {
+        root: null,
+        rootMargin: "0px 0px 400px 0px", // start loading before bottom
+        threshold: 0,
+      }
+    );
+
+    observer.observe(sentinelEl);
+
+    // ====== EVENTS ======
+    searchBtn.addEventListener("click", () => {
+      startSearch();
+    });
+
+    searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        startSearch();
+      }
+    });
+
+    // ====== INIT ======
+    // Load initial popular photos
+    fetchPhotos(1);
+  </script>
+</body>
+</html>
