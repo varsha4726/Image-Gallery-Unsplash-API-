@@ -1,3 +1,6 @@
+## 🌐 Live Demo
+https://varsha4726.github.io/Image-Gallery-Unsplash-API-/
+
 # Image Gallery (Unsplash API)
 
 A responsive Image Gallery web application built using HTML, CSS, and JavaScript, powered by the Unsplash API
